@@ -291,7 +291,8 @@
 
 .wcdp-el-facts {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
+	/* Long labels wrap first, so a value such as "all available" keeps its line. */
+	grid-template-columns: fit-content(50%) minmax(0, 1fr);
 	gap: 8px 14px;
 	margin: 0;
 	font-size: 13px;
@@ -309,16 +310,49 @@
 	text-align: right;
 }
 
+.wcdp-el-copy {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin: 16px 0 0;
+}
+
+.wcdp-el-copy__done {
+	color: #00450c;
+}
+
+/* ── Get involved ── */
+
+.wcdp-el-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.wcdp-el-links + .wcdp-el-card__hint {
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--wcdp-el-line);
+}
+
+.wcdp-el-stars {
+	color: #996800;
+	letter-spacing: 1px;
+}
+
 /* ── Status pill ── */
 
 .wcdp-el-pill {
 	display: inline-block;
 	padding: 1px 8px;
-	border-radius: 999px;
+	/* Half a line: a pill on one line, a rounded box when a long text wraps. */
+	border-radius: 10px;
 	font-size: 12px;
 	font-weight: 500;
 	line-height: 1.7;
-	white-space: nowrap;
 }
 
 .wcdp-el-pill--ok {
@@ -329,7 +363,6 @@
 .wcdp-el-pill--warn {
 	color: #674e00;
 	background: #fcf9e8;
-	white-space: normal;
 }
 
 .wcdp-el-pill--neutral {

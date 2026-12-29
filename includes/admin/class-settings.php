@@ -27,10 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * widget on/off list — plus diagnostics and a cache reset.
  *
  * Everything a user tunes per instance belongs in the Elementor panel, so this
- * screen is a plain form that posts and reloads: no JavaScript, no bundle, and
- * one small inline stylesheet. Colours come from WordPress's own design tokens
- * where the install provides them, with wp-admin's palette as the fallback, so
- * the screen matches whichever admin colour scheme is active.
+ * screen is a plain form that posts and reloads: no bundle, one small
+ * stylesheet, and a few lines of JavaScript for the "Copy diagnostics" button
+ * only — every setting works without them. Colours come from WordPress's own
+ * design tokens where the install provides them, with wp-admin's palette as the
+ * fallback, so the screen matches whichever admin colour scheme is active.
  */
 final class Settings {
 
@@ -55,6 +56,16 @@ final class Settings {
 	const PURGE_ACTION = 'wcdp_el_purge_pages';
 
 	/**
+	 * Public repository, where development and issues live.
+	 */
+	const REPOSITORY_URL = 'https://github.com/ridni-foundation/styleraise';
+
+	/**
+	 * Review form of the plugin on WordPress.org.
+	 */
+	const REVIEW_URL = 'https://wordpress.org/support/plugin/styleraise/reviews/#new-post';
+
+	/**
 	 * Hook suffix of the settings screen, set when the menu is registered.
 	 *
 	 * @var string
@@ -65,8 +76,10 @@ final class Settings {
 	 * Register hooks.
 	 */
 	public function __construct() {
-		add_action( 'admin_menu', array( $this, 'register_menu' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_styles' ) );
+		// After Elementor has registered its own items (up to 100), before it
+		// sweeps third-party pages out of its old menu (10003).
+		add_action( 'admin_menu', array( $this, 'register_menu' ), 200 );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_post_' . self::FLUSH_ACTION, array( $this, 'handle_flush' ) );
 		add_action( 'admin_post_' . self::PURGE_ACTION, array( $this, 'handle_purge' ) );
@@ -76,12 +89,19 @@ final class Settings {
 	/**
 	 * Add the screen under the Elementor menu, where addon settings are looked
 	 * for, falling back to Settings if that menu is absent.
+	 *
+	 * Elementor 4 shows a new menu, `elementor-home`, and hides the old one.
+	 * A page added to the old one is moved into an "Addons" item that has no
+	 * page behind it, and wherever that item stays visible it leads to a 404.
 	 */
 	public function register_menu(): void {
-		$title = esc_html__( 'WCDP Integration', 'styleraise' );
+		global $admin_page_hooks;
+
+		$title  = esc_html__( 'WCDP Integration', 'styleraise' );
+		$parent = isset( $admin_page_hooks['elementor-home'] ) ? 'elementor-home' : 'elementor';
 
 		$hook = add_submenu_page(
-			'elementor',
+			$parent,
 			esc_html( WCDP_EL_NAME ),
 			$title,
 			'manage_options',
@@ -410,6 +430,12 @@ final class Settings {
 								</dd>
 							<?php endforeach; ?>
 						</dl>
+						<p class="wcdp-el-copy">
+							<button type="button" class="button" data-clipboard-text="<?php echo esc_attr( $this->get_diagnostics_text() ); ?>">
+								<?php esc_html_e( 'Copy diagnostics', 'styleraise' ); ?>
+							</button>
+							<span class="wcdp-el-copy__done" aria-hidden="true" hidden><?php esc_html_e( 'Copied!', 'styleraise' ); ?></span>
+						</p>
 					</div>
 
 					<div class="wcdp-el-card">
@@ -440,10 +466,60 @@ final class Settings {
 						</form>
 					</div>
 
+					<?php $this->render_community_card(); ?>
+
 				</div>
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * The card inviting people to the project: development happens on GitHub,
+	 * reviews on WordPress.org.
+	 *
+	 * Deliberately a quiet card on this screen and nothing else — no notices,
+	 * no counters, no asking twice.
+	 */
+	private function render_community_card(): void {
+		?>
+		<div class="wcdp-el-card">
+			<h2 class="wcdp-el-card__title"><?php esc_html_e( 'Get involved', 'styleraise' ); ?></h2>
+			<p class="wcdp-el-card__hint">
+				<?php esc_html_e( 'Active development happens in the open on GitHub. Bug reports, ideas and pull requests are welcome.', 'styleraise' ); ?>
+			</p>
+			<p class="wcdp-el-links">
+				<?php
+				$this->render_external_link( self::REPOSITORY_URL, __( 'View on GitHub', 'styleraise' ), 'button' );
+				$this->render_external_link( self::REPOSITORY_URL . '/issues', __( 'Report an issue', 'styleraise' ) );
+				?>
+			</p>
+			<p class="wcdp-el-card__hint">
+				<?php esc_html_e( 'Does the plugin help your fundraising? A 5-star review on WordPress.org helps other charities find it.', 'styleraise' ); ?>
+			</p>
+			<p class="wcdp-el-links">
+				<span class="wcdp-el-stars" aria-hidden="true">★★★★★</span>
+				<?php $this->render_external_link( self::REVIEW_URL, __( 'Leave a review', 'styleraise' ) ); ?>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Print a link that opens in a new tab, so unsaved settings are not lost.
+	 *
+	 * @param string $url         Address.
+	 * @param string $label       Unescaped link text.
+	 * @param string $class_names CSS classes.
+	 */
+	private function render_external_link( string $url, string $label, string $class_names = '' ): void {
+		printf(
+			'<a href="%1$s" class="%2$s" target="_blank" rel="noopener noreferrer">%3$s<span class="screen-reader-text"> %4$s</span></a> ',
+			esc_url( $url ),
+			esc_attr( $class_names ),
+			esc_html( $label ),
+			esc_html__( '(opens in a new tab)', 'styleraise' )
+		);
 	}
 
 	/**
@@ -527,6 +603,7 @@ final class Settings {
 					: esc_html__( 'disabled — figures will be wrong', 'styleraise' ),
 				'state' => $analytics_on ? 'ok' : 'warn',
 			),
+			$this->subscriptions_fact(),
 			array(
 				'label' => esc_html__( 'Multilingual plugin', 'styleraise' ),
 				'value' => $multilingual,
@@ -552,6 +629,68 @@ final class Settings {
 			$this->index_fact(),
 			$this->script_guard_fact(),
 		);
+	}
+
+	/**
+	 * Diagnostics row naming the plugin behind recurring donations.
+	 *
+	 * The list is WCDP's own, from WCDP_Integrator::init(): it recognises these
+	 * plugins by their main file, so a copy installed under another folder name
+	 * is not connected to it and must not be reported as if it were.
+	 *
+	 * @return array{label:string,value:string,state:string}
+	 */
+	private function subscriptions_fact(): array {
+		$supported = array(
+			'woocommerce-subscriptions/woocommerce-subscriptions.php',
+			'woocommerce-subscriptions-main/woocommerce-subscriptions.php',
+			'subscriptions-for-woocommerce/subscriptions-for-woocommerce.php',
+			'wc-donation-platform-pro/wc-donation-platform-pro.php',
+		);
+
+		$found = array();
+
+		foreach ( $supported as $file ) {
+			if ( ! is_plugin_active( $file ) || ! is_readable( WP_PLUGIN_DIR . '/' . $file ) ) {
+				continue;
+			}
+
+			$data    = get_plugin_data( WP_PLUGIN_DIR . '/' . $file, false, false );
+			$found[] = trim( $data['Name'] . ' ' . $data['Version'] );
+		}
+
+		return array(
+			'label' => esc_html__( 'Subscription plugin', 'styleraise' ),
+			'value' => empty( $found ) ? esc_html__( 'none', 'styleraise' ) : implode( ', ', $found ),
+			'state' => 'neutral',
+		);
+	}
+
+	/**
+	 * The diagnostics as plain text, for pasting into a bug report.
+	 *
+	 * Always in English, like Site Health does it: whoever reads the report may
+	 * not read the language of this admin. Versions and states only — nothing
+	 * that identifies the site.
+	 *
+	 * @return string
+	 */
+	private function get_diagnostics_text(): string {
+		$switched = switch_to_locale( 'en_US' );
+
+		$lines = array( WCDP_EL_NAME . ' ' . WCDP_EL_VERSION );
+
+		foreach ( $this->get_diagnostics() as $fact ) {
+			$lines[] = $fact['label'] . ': ' . $fact['value'];
+		}
+
+		$lines[] = __( 'Page caches', 'styleraise' ) . ': ' . $this->detected_caches_text();
+
+		if ( $switched ) {
+			restore_previous_locale();
+		}
+
+		return html_entity_decode( implode( "\n", $lines ), ENT_QUOTES, 'UTF-8' );
 	}
 
 	/**
@@ -707,15 +846,9 @@ final class Settings {
 
 		check_admin_referer( self::PURGE_ACTION );
 
-		// A manual purge is a deliberate act, so it ignores the throttle and
-		// covers every campaign the index knows about.
-		$campaigns = array_keys( Location_Index::all() );
-
-		if ( empty( $campaigns ) ) {
-			Purger::purge_all();
-		} else {
-			Purger::purge_campaigns( $campaigns, true );
-		}
+		// A manual purge is a deliberate act: it covers every campaign the index
+		// knows about, and the whole cache where there is nothing to pick from.
+		Purger::purge_campaigns( array_keys( Location_Index::all() ), true );
 
 		wp_safe_redirect(
 			add_query_arg(
@@ -995,11 +1128,11 @@ final class Settings {
 	}
 
 	/**
-	 * Enqueue the screen's stylesheet on this screen only.
+	 * Enqueue the screen's stylesheet and script on this screen only.
 	 *
 	 * @param string $hook_suffix Current admin page hook.
 	 */
-	public function enqueue_styles( string $hook_suffix ): void {
+	public function enqueue_assets( string $hook_suffix ): void {
 		if ( '' === $this->hook_suffix || $hook_suffix !== $this->hook_suffix ) {
 			return;
 		}
@@ -1009,6 +1142,16 @@ final class Settings {
 			WCDP_EL_URL . 'assets/css/wcdp-el-settings.css',
 			array(),
 			WCDP_EL_VERSION
+		);
+
+		// clipboard.js ships with WordPress and also works over plain HTTP,
+		// where the browser's own clipboard API is not available.
+		wp_enqueue_script(
+			'wcdp-el-settings',
+			WCDP_EL_URL . 'assets/js/wcdp-el-settings.js',
+			array( 'clipboard', 'wp-a11y' ),
+			WCDP_EL_VERSION,
+			true
 		);
 	}
 }

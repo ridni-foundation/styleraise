@@ -26,9 +26,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Purger {
 
 	/**
-	 * Transient guarding the purge rate.
+	 * Prefix of the transients guarding the purge rate, one per scope: a
+	 * campaign's product ID, or SITE_SCOPE. Each holds the time it was claimed.
 	 */
 	const THROTTLE_KEY = 'wcdp_el_purge_throttle';
+
+	/**
+	 * Throttle scope of the strategies that clear the same pages whichever
+	 * campaign changed: the whole cache, or a fixed list of addresses.
+	 */
+	const SITE_SCOPE = 0;
+
+	/**
+	 * Cron hook running a purge the throttle had to put off. Its only argument
+	 * is the campaign's product ID.
+	 */
+	const DEFERRED_HOOK = 'wcdp_el_deferred_purge';
 
 	/**
 	 * Option holding the last purge report, for the diagnostics panel.
@@ -189,15 +202,25 @@ final class Purger {
 		);
 
 		/* ── SiteGround Optimizer ── */
+		// Its `siteground_optimizer_flush_cache` action only announces a purge
+		// that has happened; the function is the way to ask for one.
+		$siteground = static function ( array $urls ): void {
+			if ( ! function_exists( 'sg_cachepress_purge_cache' ) ) {
+				return;
+			}
+
+			foreach ( $urls as $url ) {
+				sg_cachepress_purge_cache( $url );
+			}
+		};
+
 		$adapters['sg-optimizer'] = array(
 			'label'  => 'SiteGround Optimizer',
 			'active' => defined( 'SiteGround_Optimizer\VERSION' ) || function_exists( 'sg_cachepress_purge_cache' ),
-			'posts'  => null,
-			'urls'   => static function ( array $urls ): void {
-				foreach ( $urls as $url ) {
-					do_action( 'siteground_optimizer_flush_cache', $url ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party hook: SiteGround Optimizer.
-				}
+			'posts'  => static function ( array $ids ) use ( $siteground ): void {
+				$siteground( self::permalinks( $ids ) );
 			},
+			'urls'   => $siteground,
 			'all'    => static function (): void {
 				if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
 					sg_cachepress_purge_cache();
@@ -206,15 +229,28 @@ final class Purger {
 		);
 
 		/* ── Nginx Helper ── */
+		// `rt_nginx_helper_purge_url` is a filter inside purge_url(), not an
+		// action, so single pages go through the plugin's purger object — and,
+		// like its own WooCommerce hooks, only while purging is enabled there.
+		$nginx = static function ( array $urls ): void {
+			global $nginx_purger, $nginx_helper_admin;
+
+			if ( ! is_object( $nginx_purger ) || ! method_exists( $nginx_purger, 'purge_url' ) || empty( $nginx_helper_admin->options['enable_purge'] ) ) {
+				return;
+			}
+
+			foreach ( $urls as $url ) {
+				$nginx_purger->purge_url( $url );
+			}
+		};
+
 		$adapters['nginx-helper'] = array(
 			'label'  => 'Nginx Helper',
 			'active' => defined( 'NGINX_HELPER_BASENAME' ) || class_exists( '\Nginx_Helper' ),
-			'posts'  => null,
-			'urls'   => static function ( array $urls ): void {
-				foreach ( $urls as $url ) {
-					do_action( 'rt_nginx_helper_purge_url', $url ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party hook: Nginx Helper.
-				}
+			'posts'  => static function ( array $ids ) use ( $nginx ): void {
+				$nginx( self::permalinks( $ids ) );
 			},
+			'urls'   => $nginx,
 			'all'    => static function (): void {
 				do_action( 'rt_nginx_helper_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party hook: Nginx Helper.
 			},
@@ -236,11 +272,38 @@ final class Purger {
 		);
 
 		/* ── Breeze ── */
+		$breeze = static function ( array $urls ): void {
+			if ( function_exists( 'breeze_varnish_purge_cache' ) ) {
+				// Despite the name it clears Breeze's own files first.
+				foreach ( $urls as $url ) {
+					breeze_varnish_purge_cache( $url );
+				}
+			}
+
+			if ( is_callable( array( '\Breeze_CloudFlare_Helper', 'purge_cloudflare_cache_urls' ) ) ) {
+				\Breeze_CloudFlare_Helper::purge_cloudflare_cache_urls( $urls );
+			}
+		};
+
 		$adapters['breeze'] = array(
 			'label'  => 'Breeze',
 			'active' => class_exists( '\Breeze_PurgeCache' ) || defined( 'BREEZE_VERSION' ),
-			'posts'  => null,
-			'urls'   => null,
+			'posts'  => static function ( array $ids ) use ( $breeze ): void {
+				foreach ( $ids as $id ) {
+					do_action( 'purge_post_cache', $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party hook: Breeze.
+				}
+
+				// Breeze deliberately leaves the home page out of a per-post
+				// purge, and that is where a campaign is most often shown.
+				$home = untrailingslashit( home_url() );
+
+				foreach ( self::permalinks( $ids ) as $url ) {
+					if ( untrailingslashit( $url ) === $home ) {
+						$breeze( array( $url ) );
+					}
+				}
+			},
+			'urls'   => $breeze,
 			'all'    => static function (): void {
 				do_action( 'breeze_clear_all_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party hook: Breeze.
 			},
@@ -282,14 +345,15 @@ final class Purger {
 			},
 		);
 
-		/* ── Cloudflare and anything else listening to core signals ── */
+		/* ── Anything listening to core signals ── */
 		$adapters['generic'] = array(
 			'label'  => esc_html__( 'Core purge signal', 'styleraise' ),
 			'active' => true,
 			'posts'  => static function ( array $ids ): void {
-				// The official Cloudflare plugin, most host-level caches and a
-				// long tail of smaller plugins listen for this rather than
-				// exposing an API of their own.
+				// Host-level caches and smaller plugins that listen for this
+				// rather than exposing an API of their own. Not a safety net for
+				// the big ones: the official Cloudflare plugin, for example,
+				// only reacts to post status transitions.
 				foreach ( $ids as $id ) {
 					clean_post_cache( $id );
 				}
@@ -324,10 +388,22 @@ final class Purger {
 	}
 
 	/**
+	 * Public addresses of the given posts. Posts that no longer have one are
+	 * left out: an empty address means "the whole site" to some caches.
+	 *
+	 * @param int[] $post_ids Post IDs.
+	 * @return string[]
+	 */
+	private static function permalinks( array $post_ids ): array {
+		return array_values( array_filter( array_map( 'get_permalink', $post_ids ) ) );
+	}
+
+	/**
 	 * Queue a campaign for purging at the end of the request.
 	 *
 	 * Deferring to `shutdown` collapses a burst of hooks fired by one order
-	 * into a single purge.
+	 * into a single purge. Also the callback of DEFERRED_HOOK, so campaigns
+	 * whose postponed purges fall due together are cleared together.
 	 *
 	 * @param int $product_id Campaign product ID.
 	 */
@@ -363,8 +439,15 @@ final class Purger {
 	/**
 	 * Purge the pages showing the given campaigns.
 	 *
+	 * A campaign purged a moment ago is not purged again at once, nor forgotten:
+	 * its purge is put off until the throttle window closes. One donation sends
+	 * two signals, and it is the second — WooCommerce Analytics finishing its
+	 * import — that carries the correct total.
+	 *
 	 * @param int[] $product_ids Campaign product IDs.
-	 * @param bool  $force       Ignore the throttle.
+	 * @param bool  $force       A deliberate, manual purge: ignores the throttle
+	 *                           and "never", and clears the whole cache where
+	 *                           there are no pages to pick.
 	 * @return array{purged:bool,reason:string,posts:int,urls:int,adapters:string[]}
 	 */
 	public static function purge_campaigns( array $product_ids, bool $force = false ): array {
@@ -378,32 +461,31 @@ final class Purger {
 			'adapters' => array(),
 		);
 
-		if ( Freshness::PURGE_OFF === $config['purge'] ) {
+		if ( Freshness::PURGE_OFF === $config['purge'] && ! $force ) {
 			$report['reason'] = 'disabled';
 
 			return $report;
 		}
 
-		if ( ! $force && ! self::claim_throttle( $config['purge_throttle'] ) ) {
-			$report['reason'] = 'throttled';
+		$product_ids = array_values( array_unique( array_filter( array_map( 'absint', $product_ids ) ) ) );
+		$per_page    = Freshness::PURGE_INDEX === $config['purge'];
 
-			return $report;
+		if ( ! $force && ! empty( $product_ids ) ) {
+			$product_ids = self::claim( $product_ids, $config['purge_throttle'], $per_page );
+
+			if ( empty( $product_ids ) ) {
+				$report['reason'] = 'throttled';
+
+				return $report;
+			}
 		}
 
-		$product_ids = array_values( array_filter( array_map( 'absint', $product_ids ) ) );
+		// Before clearing anything: a signal arriving meanwhile must be able to
+		// postpone a purge of its own.
+		self::cancel_deferred( $per_page ? $product_ids : array() );
 
 		if ( $config['force_recalc'] ) {
 			self::force_recalculation( $product_ids );
-		}
-
-		if ( Freshness::PURGE_ALL === $config['purge'] ) {
-			$report['adapters'] = self::purge_all();
-			$report['purged']   = true;
-			$report['reason']   = 'all';
-
-			self::record( $report );
-
-			return $report;
 		}
 
 		$post_ids = array();
@@ -419,10 +501,22 @@ final class Purger {
 			}
 		}
 
-		$urls = array_merge( $urls, $config['purge_urls'] );
+		if ( in_array( $config['purge'], array( Freshness::PURGE_INDEX, Freshness::PURGE_URLS ), true ) ) {
+			$urls = $config['purge_urls'];
+		}
 
 		$post_ids = array_values( array_unique( array_filter( $post_ids ) ) );
 		$urls     = array_values( array_unique( array_filter( $urls ) ) );
+
+		if ( Freshness::PURGE_ALL === $config['purge'] || ( $force && empty( $per_page ? $post_ids : $urls ) ) ) {
+			$report['adapters'] = self::purge_all();
+			$report['purged']   = true;
+			$report['reason']   = 'all';
+
+			self::record( $report );
+
+			return $report;
+		}
 
 		if ( empty( $post_ids ) && empty( $urls ) ) {
 			$report['reason'] = 'nothing-to-purge';
@@ -517,23 +611,90 @@ final class Purger {
 	}
 
 	/**
-	 * Claim the throttle slot.
+	 * Decide which campaigns may be purged now and put the others off.
 	 *
-	 * @param int $throttle Seconds between purges.
-	 * @return bool True when this call may purge.
+	 * @param int[] $product_ids Campaign product IDs.
+	 * @param int   $throttle    Seconds between purges of the same scope.
+	 * @param bool  $per_page    Whether each campaign clears its own pages.
+	 * @return int[] Campaigns to purge now.
 	 */
-	private static function claim_throttle( int $throttle ): bool {
+	private static function claim( array $product_ids, int $throttle, bool $per_page ): array {
 		if ( $throttle <= 0 ) {
-			return true;
+			return $product_ids;
 		}
 
-		if ( get_transient( self::THROTTLE_KEY ) ) {
-			return false;
+		$allowed = array();
+		$scopes  = $per_page ? $product_ids : array( self::SITE_SCOPE );
+
+		foreach ( $scopes as $scope ) {
+			$campaigns = $per_page ? array( $scope ) : $product_ids;
+			$free_at   = self::claim_slot( $scope, $throttle );
+
+			if ( 0 === $free_at ) {
+				$allowed = array_merge( $allowed, $campaigns );
+
+				continue;
+			}
+
+			foreach ( $campaigns as $product_id ) {
+				self::defer( $product_id, $free_at );
+			}
 		}
 
-		set_transient( self::THROTTLE_KEY, time(), $throttle );
+		return $allowed;
+	}
 
-		return true;
+	/**
+	 * Claim one throttle slot.
+	 *
+	 * The window is measured from the stored time rather than from the
+	 * transient's own expiry, so a postponed purge running the very second the
+	 * window closes is not turned away by a transient that has not lapsed yet.
+	 *
+	 * @param int $scope    Campaign product ID, or SITE_SCOPE.
+	 * @param int $throttle Seconds between purges.
+	 * @return int 0 when the slot is ours, otherwise the time it becomes free.
+	 */
+	private static function claim_slot( int $scope, int $throttle ): int {
+		$key     = self::THROTTLE_KEY . '_' . $scope;
+		$claimed = (int) get_transient( $key );
+
+		if ( $claimed > 0 && $claimed + $throttle > time() ) {
+			return $claimed + $throttle;
+		}
+
+		set_transient( $key, time(), $throttle );
+
+		return 0;
+	}
+
+	/**
+	 * Schedule the purge the throttle has just refused, once per campaign.
+	 *
+	 * @param int $product_id Campaign product ID.
+	 * @param int $run_at     When the throttle window closes.
+	 */
+	private static function defer( int $product_id, int $run_at ): void {
+		if ( ! wp_next_scheduled( self::DEFERRED_HOOK, array( $product_id ) ) ) {
+			wp_schedule_single_event( $run_at, self::DEFERRED_HOOK, array( $product_id ) );
+		}
+	}
+
+	/**
+	 * Drop postponed purges that the purge starting now makes redundant.
+	 *
+	 * @param int[] $product_ids Campaigns being purged; empty for all of them.
+	 */
+	private static function cancel_deferred( array $product_ids ): void {
+		if ( empty( $product_ids ) ) {
+			wp_unschedule_hook( self::DEFERRED_HOOK );
+
+			return;
+		}
+
+		foreach ( $product_ids as $product_id ) {
+			wp_clear_scheduled_hook( self::DEFERRED_HOOK, array( $product_id ) );
+		}
 	}
 
 	/**

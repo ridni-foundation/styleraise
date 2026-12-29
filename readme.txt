@@ -5,7 +5,7 @@ Tags: donation, elementor, woocommerce, fundraising, progress bar
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.2.1
+Stable tag: 3.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -174,6 +174,19 @@ calling it: no personal data, no writes.
 8. The settings screen under Elementor → WCDP Integration, with freshness patterns, donation form script protection, the widget manager, the switch for the donation form in the Elementor editor and a diagnostics panel.
 
 == Changelog ==
+
+= 3.2.2 =
+* A donation could leave the old total in the page cache. Each donation sends two signals, and the second one, sent when WooCommerce Analytics has the final figure, was dropped by the limit on how often caches are purged. That purge is now postponed until the limit allows it (through WP-Cron), and a donation to one campaign no longer holds back the purge for another.
+* Pages showing a campaign only through the leaderboard or a dynamic tag are now purged too. A leaderboard of all campaigns is purged after a donation to any of them.
+* A campaign widget shown on an archive, such as a product category, no longer makes the plugin purge an unrelated page.
+* Breeze, Nginx Helper and SiteGround Optimizer are now purged after a donation.
+* The "Purge page caches" button now always purges. With "Purge on donation" set to "Never", or before any campaign page had been visited, it reported success without clearing anything.
+* The end date tag in the "Time remaining, bare" format says that a finished campaign has ended, instead of showing the time since then as if it were time left.
+* Long values in the diagnostics panel no longer overflow the card.
+* The settings screen now sits directly in the Elementor 4 menu. Elementor grouped it under an "Addons" item that has no page of its own and could lead to a 404 error.
+* Diagnostics show which subscription plugin supported by Donation Platform for WooCommerce is active.
+* A "Copy diagnostics" button that copies versions and states as plain text in English, ready for a support request. The address of the site is not included.
+* A card on the settings screen with links to the GitHub repository and to the reviews on WordPress.org.
 
 = 3.2.1 =
 * The donation form was missing from the page on WordPress 7.2. WordPress 7.2 rewrote `wp_kses()`, which now drops everything after the first `<noscript>` tag, and the form of Donation Platform for WooCommerce starts with one. Popup forms were not affected.

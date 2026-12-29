@@ -122,6 +122,9 @@ final class Plugin {
 		// Editing the goal or the deadline changes what every widget prints.
 		add_action( 'updated_post_meta', array( $this, 'purge_for_campaign_meta' ), 20, 3 );
 		add_action( 'added_post_meta', array( $this, 'purge_for_campaign_meta' ), 20, 3 );
+
+		// Whatever the throttle put off, once its window has closed.
+		add_action( Cache\Purger::DEFERRED_HOOK, array( Cache\Purger::class, 'queue' ) );
 	}
 
 	/**

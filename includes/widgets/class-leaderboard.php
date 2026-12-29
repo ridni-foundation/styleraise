@@ -13,6 +13,7 @@ use Elementor\Core\Kits\Documents\Tabs\Global_Typography;
 use Elementor\Group_Control_Background;
 use Elementor\Group_Control_Border;
 use Elementor\Group_Control_Box_Shadow;
+use WCDP_Elementor\Cache\Location_Index;
 use WCDP_Elementor\Data\Product_Resolver;
 use WCDP_Elementor\Render\Kses;
 use WCDP_Elementor\Render\Shortcode_Runner;
@@ -714,6 +715,13 @@ class Leaderboard extends Widget_Base {
 			$this->render_placeholder( esc_html__( 'WCDP returned no output for this leaderboard.', 'styleraise' ) );
 
 			return;
+		}
+
+		// Also while the list is empty: the first donation is what fills it.
+		if ( 'all' === $source ) {
+			Location_Index::record_any();
+		} else {
+			Location_Index::record( $product_id, $ids );
 		}
 
 		$has_list = false !== strpos( $html, 'wcdp-leaderboard-li' );

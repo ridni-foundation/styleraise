@@ -110,6 +110,12 @@ class End_Date extends Tag_Base {
 			return;
 		}
 
+		// A bare "3 weeks" reads as time remaining, so an ended campaign gets
+		// the full "ended 3 weeks ago" phrase.
+		if ( 'diff' === $output && $campaign->is_ended() ) {
+			$output = 'human';
+		}
+
 		switch ( $output ) {
 			case 'diff':
 				echo esc_html( human_time_diff( $timestamp ) );

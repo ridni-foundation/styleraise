@@ -11,6 +11,7 @@ use Elementor\Controls_Manager;
 use Elementor\Core\DynamicTags\Tag;
 use Elementor\Modules\DynamicTags\Module as Tags_Module;
 use WCDP_Elementor\Cache\Live_Target;
+use WCDP_Elementor\Cache\Location_Index;
 use WCDP_Elementor\Data\Campaign;
 use WCDP_Elementor\Data\Value_Formatter;
 use WCDP_Elementor\Data\Product_Resolver;
@@ -344,12 +345,20 @@ abstract class Tag_Base extends Tag {
 
 		$addids = Product_Resolver::get_translation_ids( $product_id );
 
-		return Campaign::get(
+		$campaign = Campaign::get(
 			$product_id,
 			array(
 				'addids'            => $addids,
 				'currency_position' => (string) $this->get_settings( 'currency_position' ),
 			)
 		);
+
+		// Every tag asking for a campaign prints a figure that a donation or an
+		// edited goal changes, so the page has to be purged along with it.
+		if ( $campaign ) {
+			Location_Index::record( $product_id, $addids );
+		}
+
+		return $campaign;
 	}
 }

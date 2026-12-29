@@ -50,6 +50,12 @@ final class Location_Index {
 	const ENTRY_TTL = 30 * DAY_IN_SECONDS;
 
 	/**
+	 * Index key for pages whose figures follow every campaign, such as a
+	 * leaderboard of all donations.
+	 */
+	const ANY_CAMPAIGN = 0;
+
+	/**
 	 * Memoized index for this request.
 	 *
 	 * @var array<int, array<int, int>>|null
@@ -94,25 +100,45 @@ final class Location_Index {
 	 * @param int[] $addids     Additional products folded into the same figures.
 	 */
 	public static function record( int $product_id, array $addids = array() ): void {
-		if ( ! self::should_record() ) {
+		if ( $product_id <= 0 ) {
 			return;
 		}
-
-		$post_id = self::current_post_id();
-
-		if ( $post_id <= 0 || $product_id <= 0 ) {
-			return;
-		}
-
-		$index = self::all();
-		$now   = time();
 
 		// Every contributing product is indexed, not just the primary one: a
 		// donation to a translation or to an `addids` sibling changes the same
 		// displayed total and must purge the same pages.
 		$products = array_merge( array( $product_id ), array_map( 'absint', $addids ) );
 
-		foreach ( array_unique( array_filter( $products ) ) as $id ) {
+		self::remember( array_unique( array_filter( $products ) ) );
+	}
+
+	/**
+	 * Note that the current page shows figures of every campaign at once.
+	 */
+	public static function record_any(): void {
+		self::remember( array( self::ANY_CAMPAIGN ) );
+	}
+
+	/**
+	 * Pair the current page with the given index keys.
+	 *
+	 * @param int[] $keys Product IDs, or ANY_CAMPAIGN.
+	 */
+	private static function remember( array $keys ): void {
+		if ( ! self::should_record() ) {
+			return;
+		}
+
+		$post_id = self::current_post_id();
+
+		if ( $post_id <= 0 ) {
+			return;
+		}
+
+		$index = self::all();
+		$now   = time();
+
+		foreach ( $keys as $id ) {
 			$seen = $index[ $id ][ $post_id ] ?? 0;
 
 			// Refresh a third of the way through the TTL so an actively viewed
@@ -216,12 +242,25 @@ final class Location_Index {
 	/**
 	 * Posts known to display any of the given campaigns.
 	 *
+	 * Pages following every campaign are included too, provided one of the
+	 * products is a campaign: selling a T-shirt changes no donation figure.
+	 *
 	 * @param int[] $product_ids Campaign product IDs.
 	 * @return int[]
 	 */
 	public static function posts_for( array $product_ids ): array {
 		$index = self::all();
 		$posts = array();
+
+		if ( ! empty( $index[ self::ANY_CAMPAIGN ] ) ) {
+			foreach ( $product_ids as $product_id ) {
+				if ( Product_Resolver::is_donable( absint( $product_id ) ) ) {
+					$product_ids[] = self::ANY_CAMPAIGN;
+
+					break;
+				}
+			}
+		}
 
 		foreach ( $product_ids as $product_id ) {
 			$product_id = absint( $product_id );
@@ -250,6 +289,9 @@ final class Location_Index {
 		foreach ( $index as $posts ) {
 			$pages += is_array( $posts ) ? count( $posts ) : 0;
 		}
+
+		// Not a campaign, only the pages that follow all of them.
+		unset( $index[ self::ANY_CAMPAIGN ] );
 
 		return array(
 			'campaigns' => count( $index ),
@@ -304,19 +346,24 @@ final class Location_Index {
 	 * The post this render belongs to.
 	 *
 	 * Deliberately the queried object, not the loop item: purging works on the
-	 * page that has a cache entry, and an archive's loop items do not.
+	 * page that has a cache entry, and an archive's loop items do not. The
+	 * object itself, not `get_queried_object_id()`: on a category that is the
+	 * term's ID, which as a post ID belongs to some unrelated page.
 	 *
-	 * @return int
+	 * @return int 0 on archives, which have no post of their own.
 	 */
 	private static function current_post_id(): int {
-		$queried = get_queried_object_id();
+		$queried = get_queried_object();
 
-		if ( $queried ) {
-			return (int) $queried;
+		if ( $queried instanceof \WP_Post ) {
+			return (int) $queried->ID;
 		}
 
-		$current = get_the_ID();
+		// The shop is an archive with a page behind it.
+		if ( function_exists( 'is_shop' ) && is_shop() ) {
+			return max( 0, (int) wc_get_page_id( 'shop' ) );
+		}
 
-		return $current ? (int) $current : 0;
+		return 0;
 	}
 }
