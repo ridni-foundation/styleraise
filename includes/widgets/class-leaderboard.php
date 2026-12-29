@@ -737,10 +737,17 @@ class Leaderboard extends Widget_Base {
 			)
 		);
 
+		// WCDP's "Show more" button works through an inline <script>, which
+		// Kses::print_form() removes; the registered script takes over.
+		if ( isset( $atts['split'] ) && $atts['split'] > 0 && false !== strpos( $html, '<button' ) ) {
+			$this->add_render_attribute( 'wrapper', 'data-wcdp-el-split', (string) $atts['split'] );
+			wp_enqueue_script( 'wcdp-el-leaderboard' );
+		}
+
 		echo '<div ';
 		$this->print_render_attribute_string( 'wrapper' );
 		echo '>';
-		echo wp_kses( $html, Kses::form() );
+		Kses::print_form( $html );
 		echo '</div>';
 	}
 

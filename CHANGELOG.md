@@ -8,6 +8,23 @@ Versions before 3.1.2 were used privately by the Ridni Foundation under the
 name "WCDP Elementor Integration" and were never published; they are listed so
 the history of the code is complete.
 
+## [3.2.1] — 2026-12-29
+
+### Fixed
+
+- The donation form was missing from the page on WordPress 7.2. WordPress 7.2 rewrote `wp_kses()`, which now drops everything after the first `<noscript>` tag, and the form of Donation Platform for WooCommerce starts with one. Popup forms were not affected.
+- The "Show more" button of the leaderboard works again. Since 3.1.7 it did nothing, and on WordPress 7.1 the code behind it was printed on the page as text.
+- The button style controls no longer paint the back arrow of the overlay steps introduced in Donation Platform for WooCommerce 1.5.2.
+
+### Security
+
+- Text entered by visitors can no longer run as a shortcode on pages built with Elementor. A donor's name or city shown in the leaderboard, or a username repeated in a login error above the donation form, was passed through WordPress's shortcode processing together with the rest of the page.
+
+### Changed
+
+- Tested with WordPress 7.2, WooCommerce 11.4, Elementor 4.4.4 and Donation Platform for WooCommerce 1.5.2.
+- The plugin link on the Plugins screen now opens the wordpress.org page.
+
 ## [3.2.0] — 2026-11-14
 
 ### Added

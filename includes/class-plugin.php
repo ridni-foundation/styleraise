@@ -405,6 +405,16 @@ final class Plugin {
 			WCDP_EL_VERSION
 		);
 
+		// "Show more" of the Leaderboard widget; enqueued by the widget itself,
+		// only when it prints that button.
+		wp_register_script(
+			'wcdp-el-leaderboard',
+			WCDP_EL_URL . 'assets/js/wcdp-el-leaderboard.js',
+			array(),
+			WCDP_EL_VERSION,
+			true
+		);
+
 		$this->register_live_script();
 	}
 
@@ -413,7 +423,7 @@ final class Plugin {
 	 *
 	 * Widgets declare it through `get_script_depends()`, so Elementor loads it
 	 * only on pages that actually contain one. A site with hydration switched
-	 * off ships no JavaScript at all.
+	 * off does not load it.
 	 */
 	private function register_live_script(): void {
 		if ( ! Cache\Freshness::hydration_enabled() ) {

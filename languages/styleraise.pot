@@ -3,9 +3,9 @@
 # This file is distributed under the same license as the StyleRaise package.
 msgid ""
 msgstr ""
-"Project-Id-Version: StyleRaise 3.2.0\n"
+"Project-Id-Version: StyleRaise 3.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/ridni-foundation/styleraise/issues\n"
-"POT-Creation-Date: 2026-11-14 17:24+0200\n"
+"POT-Creation-Date: 2026-12-29 13:40+0200\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -557,7 +557,7 @@ msgstr ""
 
 #: includes/controls/trait-style-controls.php:115
 #: includes/widgets/class-donation-form.php:937
-#: includes/widgets/class-donation-form.php:1328
+#: includes/widgets/class-donation-form.php:1329
 msgid "Color"
 msgstr ""
 
@@ -569,7 +569,7 @@ msgid "Alignment"
 msgstr ""
 
 #: includes/controls/trait-style-controls.php:143
-#: includes/widgets/class-donation-form.php:1076
+#: includes/widgets/class-donation-form.php:1077
 #: includes/widgets/class-leaderboard.php:550
 #: includes/widgets/class-product-image.php:133
 #: includes/widgets/class-product-image.php:220
@@ -578,7 +578,7 @@ msgstr ""
 
 #: includes/controls/trait-style-controls.php:147
 #: includes/controls/trait-style-controls.php:193
-#: includes/widgets/class-donation-form.php:1080
+#: includes/widgets/class-donation-form.php:1081
 #: includes/widgets/class-leaderboard.php:554
 #: includes/widgets/class-product-image.php:137
 #: includes/widgets/class-product-image.php:217
@@ -586,7 +586,7 @@ msgid "Center"
 msgstr ""
 
 #: includes/controls/trait-style-controls.php:151
-#: includes/widgets/class-donation-form.php:1084
+#: includes/widgets/class-donation-form.php:1085
 #: includes/widgets/class-leaderboard.php:558
 #: includes/widgets/class-product-image.php:141
 #: includes/widgets/class-product-image.php:221
@@ -1104,13 +1104,13 @@ msgstr ""
 
 #: includes/widgets/class-donation-form.php:391
 #: includes/widgets/class-donation-form.php:793
-#: includes/widgets/class-donation-form.php:1134
+#: includes/widgets/class-donation-form.php:1135
 msgid "Background"
 msgstr ""
 
 #: includes/widgets/class-donation-form.php:396
 #: includes/widgets/class-donation-form.php:685
-#: includes/widgets/class-donation-form.php:997
+#: includes/widgets/class-donation-form.php:998
 #: includes/widgets/class-leaderboard.php:590
 #: includes/widgets/class-product-image.php:279
 msgid "Hover"
@@ -1198,7 +1198,7 @@ msgid "Gap"
 msgstr ""
 
 #: includes/widgets/class-donation-form.php:662
-#: includes/widgets/class-donation-form.php:974
+#: includes/widgets/class-donation-form.php:975
 #: includes/widgets/class-leaderboard.php:575
 #: includes/widgets/class-product-image.php:251
 msgid "Normal"
@@ -1231,13 +1231,13 @@ msgid "Amount Input"
 msgstr ""
 
 #: includes/widgets/class-donation-form.php:813
-#: includes/widgets/class-donation-form.php:1275
+#: includes/widgets/class-donation-form.php:1276
 #: includes/widgets/class-product-image.php:151
 msgid "Width"
 msgstr ""
 
 #: includes/widgets/class-donation-form.php:825
-#: includes/widgets/class-donation-form.php:1155
+#: includes/widgets/class-donation-form.php:1156
 msgid "Focus Border Color"
 msgstr ""
 
@@ -1283,178 +1283,178 @@ msgstr ""
 msgid "Buttons"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1017
+#: includes/widgets/class-donation-form.php:1018
 #: includes/widgets/class-leaderboard.php:610
 #: includes/widgets/class-product-image.php:327
 msgid "Transition Duration"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1049
+#: includes/widgets/class-donation-form.php:1050
 msgid "Gap in Button Row"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1061
+#: includes/widgets/class-donation-form.php:1062
 msgid "Hide Arrows"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1071
+#: includes/widgets/class-donation-form.php:1072
 msgid "Trigger Button Alignment"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1105
+#: includes/widgets/class-donation-form.php:1106
 msgid "Checkout Fields"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1121
+#: includes/widgets/class-donation-form.php:1122
 msgid "Inputs"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1169
+#: includes/widgets/class-donation-form.php:1170
 msgid "Field Columns"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1175
+#: includes/widgets/class-donation-form.php:1176
 msgid "Theme default"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1179
+#: includes/widgets/class-donation-form.php:1180
 msgid "Lay the billing fields out in a grid. Set 1 on mobile."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1185
+#: includes/widgets/class-donation-form.php:1186
 msgid "Column Gap"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1201
+#: includes/widgets/class-donation-form.php:1202
 msgid "Fee Recovery Box"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1210
+#: includes/widgets/class-donation-form.php:1211
 msgid "Applies when WCDP fee recovery is enabled."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1240
+#: includes/widgets/class-donation-form.php:1241
 msgid "Checkbox Color"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1259
+#: includes/widgets/class-donation-form.php:1260
 msgid "Popup"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1269
+#: includes/widgets/class-donation-form.php:1270
 msgid ""
 "WCDP prints the popup in the page footer, outside this widget. These rules "
 "therefore target the popup by id — safe, because WCDP allows one form per "
 "page."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1286
+#: includes/widgets/class-donation-form.php:1287
 msgid "Top Offset"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1306
+#: includes/widgets/class-donation-form.php:1307
 msgid "Overlay Blur"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1319
+#: includes/widgets/class-donation-form.php:1320
 msgid "Close Button"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1336
+#: includes/widgets/class-donation-form.php:1337
 msgid "Size"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1354
+#: includes/widgets/class-donation-form.php:1355
 msgid "Product Media & Text"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1388
+#: includes/widgets/class-donation-form.php:1389
 msgid "Image Width"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1404
+#: includes/widgets/class-donation-form.php:1405
 #: includes/widgets/class-product-title.php:135
 msgid "Title"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1418
+#: includes/widgets/class-donation-form.php:1419
 msgid "Description"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1452
+#: includes/widgets/class-donation-form.php:1453
 msgid "Notices, Loader & Branding"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1463
+#: includes/widgets/class-donation-form.php:1464
 msgid "Notice Background"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1479
+#: includes/widgets/class-donation-form.php:1480
 msgid "Field Messages"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1499
+#: includes/widgets/class-donation-form.php:1500
 msgid "Loader"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1508
+#: includes/widgets/class-donation-form.php:1509
 msgid "Dots Color"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1517
+#: includes/widgets/class-donation-form.php:1518
 msgid "WCDP Branding"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1530
+#: includes/widgets/class-donation-form.php:1531
 msgid "Hide Branding"
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1534
+#: includes/widgets/class-donation-form.php:1535
 msgid ""
 "Whether WCDP shows this at all is a WCDP setting; this only hides it for "
 "this instance."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1562
+#: includes/widgets/class-donation-form.php:1563
 msgid ""
 "WCDP cannot build a checkout form during an editor refresh. Reload the "
 "preview to see the form; Style tab changes apply live and need no reload."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1575
+#: includes/widgets/class-donation-form.php:1576
 msgid ""
 "The editor does not build the donation form for a password-protected "
 "campaign or one you cannot view. Open the page or Preview to see what "
 "visitors get; Style tab changes apply live."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1655
+#: includes/widgets/class-donation-form.php:1656
 msgid ""
 "This popup has no button of its own: it opens from your link pointing at "
 "#wcdp-form, so there is nothing to show here. Use Preview to try it."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1688
+#: includes/widgets/class-donation-form.php:1689
 msgid ""
 "The Elementor editor has no WooCommerce cart, so WCDP cannot build the form "
 "here. Open the page or Preview to see it with the styles set in this widget."
 msgstr ""
 
 #. translators: 1: form layout number, 2: minimum Donation Platform for WooCommerce version, 3: installed version.
-#: includes/widgets/class-donation-form.php:1714
+#: includes/widgets/class-donation-form.php:1715
 #, php-format
 msgid ""
 "Layout %1$s needs Donation Platform for WooCommerce %2$s or newer "
 "(installed: %3$s), so WCDP shows layout 1 instead. Update WCDP to use it."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1734
+#: includes/widgets/class-donation-form.php:1735
 msgid ""
 "WCDP cannot build a checkout form during this editor refresh. Close and "
 "reopen the editor to see the form; Style tab changes apply live."
 msgstr ""
 
-#: includes/widgets/class-donation-form.php:1737
+#: includes/widgets/class-donation-form.php:1738
 msgid ""
 "WCDP cannot build a checkout form in the Elementor editor. Open the page or "
 "Preview to see it with the styles set in this widget; Style tab changes "

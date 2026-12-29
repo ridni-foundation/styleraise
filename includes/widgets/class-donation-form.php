@@ -959,11 +959,12 @@ class Donation_Form extends Widget_Base {
 		$this->open_style_section( 'section_buttons', esc_html__( 'Buttons', 'styleraise' ) );
 
 		// Inside the form and, separately, the popup trigger which lives in the
-		// widget wrapper even when the form itself is in the footer. Layout 6's
-		// back arrow is a <button> too, but WCDP draws it as a bare 36×36 icon:
-		// it is left out, and `:where()` keeps the selector's specificity exactly
-		// as it was before the exclusion, so saved sites cascade the same.
-		$plain   = 'button:where(:not(.wcdp-style-6-back))';
+		// widget wrapper even when the form itself is in the footer. The back
+		// arrows of layout 6 and of WCDP 1.5.2's overlay steps are <button>s too,
+		// but WCDP draws them as a bare 36×36 icon: they are left out, and
+		// `:where()` keeps the selector's specificity exactly as it was before the
+		// exclusion, so saved sites cascade the same.
+		$plain   = 'button:where(:not(.wcdp-style-6-back):not(.wcdp-overlay-step-back))';
 		$button  = $this->sel( $plain ) . ', ' . $this->sel( '.wcdp-button' );
 		$button .= ', {{WRAPPER}} .wcdp-modal-open';
 
@@ -1674,7 +1675,7 @@ class Donation_Form extends Widget_Base {
 		}
 
 		printf( '<div class="%s">', esc_attr( implode( ' ', $classes ) ) );
-		echo wp_kses( $html, Kses::form() );
+		Kses::print_form( $html );
 		echo '</div>';
 
 		// WCDP's own messages already name their cause (one form per page,

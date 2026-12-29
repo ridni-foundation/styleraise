@@ -18,8 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * and by WCDP (the donation form, the leaderboard). Each echo goes through
  * `wp_kses()` with one of these lists, so nothing reaches the page unescaped.
  * The lists are `wp_kses_allowed_html( 'post' )` plus exactly what those
- * producers emit; the form list was taken from the real WCDP 1.5.1 form in
+ * producers emit; the form list was taken from the real WCDP 1.5.2 form in
  * layouts 1–8 (`tests/stand/run/kses.php` compares the markup before and after).
+ * WCDP's own markup is printed with `print_form()`, never with a bare
+ * `wp_kses( $html, Kses::form() )`: see there why.
  */
 final class Kses {
 
@@ -223,6 +225,88 @@ final class Kses {
 		}
 
 		return self::$cache['form'];
+	}
+
+	/**
+	 * Print markup built by WCDP (the donation form, the leaderboard).
+	 *
+	 * Three things a plain `echo wp_kses( $html, Kses::form() )` gets wrong:
+	 *
+	 * - Since WordPress 7.2 wp_kses() stops at the first `<noscript>` and drops
+	 *   everything after it, whatever the list allows. WCDP's form opens with
+	 *   one, so the whole form would vanish. The `<noscript>` tags are therefore
+	 *   printed here as literals and only what is between them goes through
+	 *   wp_kses().
+	 * - Elementor returns the page from `the_content` at priority 9 and WordPress
+	 *   runs do_shortcode() over that HTML at 11, so a `[shortcode]` typed by a
+	 *   visitor — a donor's name in the leaderboard, a login WooCommerce repeats
+	 *   in its error notice — would be executed.
+	 * - Before WordPress 7.2 wp_kses() removes the `<script>` tags but leaves the
+	 *   code between them, which then shows on the page as text. Scripts never
+	 *   pass the list anyway, so they are removed whole beforehand.
+	 *
+	 * @param string $html Markup from WCDP, unescaped.
+	 */
+	public static function print_form( string $html ): void {
+		$allowed = self::form();
+		$clean   = preg_replace( '#<script\b[^>]*>.*?</script\b[^>]*>#is', '', $html );
+		$html    = self::neutralize_shortcodes( null === $clean ? $html : $clean );
+		$parts   = preg_split( '#<noscript\b[^>]*>(.*?)</noscript\b[^>]*>#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+		if ( ! is_array( $parts ) ) {
+			$parts = array( $html );
+		}
+
+		// Odd entries are the contents of the <noscript> elements.
+		foreach ( $parts as $index => $part ) {
+			if ( 1 === $index % 2 ) {
+				echo '<noscript>' . wp_kses( $part, $allowed ) . '</noscript>';
+			} else {
+				echo wp_kses( $part, $allowed );
+			}
+		}
+	}
+
+	/**
+	 * Turn square brackets into character references.
+	 *
+	 * Browsers show and submit them as brackets, in text and in attributes, while
+	 * do_shortcode() no longer sees a shortcode. Every bracket is replaced, not
+	 * only those of registered shortcodes: wp_kses() runs afterwards and could
+	 * otherwise join a tag name that some markup had split. The references are
+	 * hexadecimal on purpose: Elementor renders dynamic widgets inside a shortcode
+	 * of its own, and do_shortcode() ends by turning `&#91;` and `&#93;` back into
+	 * brackets (unescape_invalid_shortcodes()). `<style>` is left
+	 * alone — character references are not decoded there, and WCDP builds that
+	 * block from its own settings. Shortcodes in a campaign's description are not
+	 * affected: WCDP has already run `the_content` on it.
+	 *
+	 * @param string $html Markup.
+	 * @return string
+	 */
+	private static function neutralize_shortcodes( string $html ): string {
+		if ( false === strpos( $html, '[' ) ) {
+			return $html;
+		}
+
+		$references = array(
+			'[' => '&#x5B;',
+			']' => '&#x5D;',
+		);
+		$parts      = preg_split( '#(<style\b[^>]*>.*?</style\s*>)#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+		if ( ! is_array( $parts ) ) {
+			return strtr( $html, $references );
+		}
+
+		// Odd entries are the <style> elements.
+		foreach ( $parts as $index => $part ) {
+			if ( 0 === $index % 2 ) {
+				$parts[ $index ] = strtr( $part, $references );
+			}
+		}
+
+		return implode( '', $parts );
 	}
 
 	/**

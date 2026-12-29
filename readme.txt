@@ -3,9 +3,9 @@ Contributors: gufi2019, ridni
 Donate link: https://ridni.org.ua/en/donation/?utm_source=wordpress.org&utm_medium=referral&utm_campaign=styleraise&utm_content=plugin-donate-link
 Tags: donation, elementor, woocommerce, fundraising, progress bar
 Requires at least: 7.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,7 +129,7 @@ see the form there: every style you set on the widget applies.
 
 With Donation Platform for WooCommerce 1.3.2 the form shows when the editor
 opens, but changing a content setting does not redraw it: close and reopen the
-editor to see the change. Newer versions (tested with 1.5.1) redraw it.
+editor to see the change. Newer versions (tested with 1.5.2) redraw it.
 
 = Which form layouts can I use? =
 
@@ -141,10 +141,11 @@ falls back to layout 1 and the editor tells you which version to install.
 = Does it slow the site down? =
 
 No. Stylesheets load only on pages that use a widget, and the campaign picker
-is built only inside the editor. The only front-end script is the 6 KB live
-update script, which loads with Donation Progress and Donation Counter and does
-nothing on a page without live figures. The "Maximum speed" freshness preset
-turns it off entirely. On the site it was developed for, replacing 30+
+is built only inside the editor. There are two small front-end scripts: the 6 KB
+live update script, which loads with Donation Progress and Donation Counter and
+does nothing on a page without live figures (the "Maximum speed" freshness preset
+turns it off entirely), and a 1 KB script that loads only when the leaderboard
+has a "Show more" button. On the site it was developed for, replacing 30+
 shortcode instances with 4 widgets measurably improved page load.
 
 = My page cache shows an old total. What should I do? =
@@ -173,6 +174,14 @@ calling it: no personal data, no writes.
 8. The settings screen under Elementor → WCDP Integration, with freshness patterns, donation form script protection, the widget manager, the switch for the donation form in the Elementor editor and a diagnostics panel.
 
 == Changelog ==
+
+= 3.2.1 =
+* The donation form was missing from the page on WordPress 7.2. WordPress 7.2 rewrote `wp_kses()`, which now drops everything after the first `<noscript>` tag, and the form of Donation Platform for WooCommerce starts with one. Popup forms were not affected.
+* The "Show more" button of the leaderboard works again. Since 3.1.7 it did nothing, and on WordPress 7.1 the code behind it was printed on the page as text.
+* The button style controls no longer paint the back arrow of the overlay steps introduced in Donation Platform for WooCommerce 1.5.2.
+* Text entered by visitors can no longer run as a shortcode on pages built with Elementor. A donor's name or city shown in the leaderboard, or a username repeated in a login error above the donation form, was passed through WordPress's shortcode processing together with the rest of the page.
+* Tested with WordPress 7.2, WooCommerce 11.4, Elementor 4.4.4 and Donation Platform for WooCommerce 1.5.2.
+* The plugin link on the Plugins screen now opens the wordpress.org page.
 
 = 3.2.0 =
 * The donation form widget now shows the real donation form in the Elementor editor, and updates it within about a second when you change a content setting such as the layout. WooCommerce gets a temporary cart in memory for that render only: nothing is added to your cart, and no session, cookie or order is created. Saving a page never stores the form or your details in the page. A new setting, "Show the donation form in the Elementor editor", turns it off. Needs WooCommerce 6.9 or newer; tested with Donation Platform for WooCommerce 1.5.1. With Donation Platform for WooCommerce 1.3.2 the form shows when the editor opens, but changing a content setting does not redraw it: close and reopen the editor to see the change. For a password-protected campaign, or an unpublished one you cannot read, the editor shows a hint instead of the form, both when it opens and when the widget redraws — with the setting on or off, also when another plugin (such as Elementor Pro's WooCommerce module) loads a WooCommerce cart in the editor.

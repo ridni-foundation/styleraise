@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   `wp-hooks`) and call `wp.i18n` as soon as it runs. Held back on its own,
  *   `wp-i18n` would leave the script failing and the form hidden — a worse
  *   failure than the spinner. jQuery is not among the dependencies: neither
- *   `wcdp.js` nor `wcdp.min.js` references it (checked in 1.5.0 and 1.5.1), so
+ *   `wcdp.js` nor `wcdp.min.js` references it (checked in 1.5.0–1.5.2), so
  *   it stays delayed like the rest of the site.
  * - **WCDP 1.3.2–1.4.x** open `wcdp.js` with `jQuery(function ($) {…})` yet
  *   register it with **no dependencies**. Excluded alone, it runs before
